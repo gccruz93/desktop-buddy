@@ -1,0 +1,21 @@
+{
+  "name": "Blob",
+  "sheet": "sheet.png",
+  "anchor": "bottom",
+  "padding": 0,
+  "speed": 80,
+  "steps": { "min": 2, "max": 6 },
+  "scale": 3,
+  "sleep": { "chance": 0.08, "min": 15, "max": 40, "zzz": false },
+  "cursor": { "reaction": "approach", "radius": 220 },
+  "frames": {
+    "width": 32,
+    "height": 32,
+    "facing": "right",
+    "idle": { "row": 0, "count": 4, "fps": 4 },
+    "walk": { "row": 1, "count": 6, "fps": 10 },
+    "fall": { "row": 2, "count": 4, "fps": 10 },
+    "drag": { "row": 3, "count": 4, "fps": 6 },
+    "sleep": { "row": 4, "count": 4, "fps": 2 }
+  }
+}

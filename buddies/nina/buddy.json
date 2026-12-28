@@ -1,0 +1,21 @@
+{
+  "name": "Nina",
+  "sheet": "sheet.png",
+  "anchor": "top",
+  "padding": 0,
+  "speed": 65,
+  "steps": { "min": 2, "max": 5 },
+  "scale": 3,
+  "sleep": { "chance": 0.18, "min": 20, "max": 45, "zzz": false },
+  "cursor": { "reaction": "flee", "radius": 140 },
+  "frames": {
+    "width": 32,
+    "height": 32,
+    "facing": "right",
+    "idle": { "row": 0, "count": 4, "fps": 3 },
+    "walk": { "row": 1, "count": 6, "fps": 9 },
+    "fall": { "row": 2, "count": 4, "fps": 14 },
+    "drag": { "row": 3, "count": 4, "fps": 7 },
+    "sleep": { "row": 4, "count": 4, "fps": 1.5 }
+  }
+}

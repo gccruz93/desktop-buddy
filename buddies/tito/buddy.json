@@ -1,0 +1,22 @@
+{
+  "name": "Tito",
+  "sheet": "sheet.png",
+  "anchor": "right",
+  "padding": 0,
+  "speed": 18,
+  "steps": { "min": 2, "max": 5 },
+  "scale": 3,
+  "head": { "x": 9 },
+  "sleep": { "chance": 0.25, "min": 30, "max": 70 },
+  "cursor": { "reaction": "look", "radius": 120 },
+  "frames": {
+    "width": 32,
+    "height": 32,
+    "facing": "right",
+    "idle": { "row": 0, "count": 4, "fps": 2 },
+    "walk": { "row": 1, "count": 6, "fps": 6 },
+    "fall": { "row": 2, "count": 4, "fps": 8 },
+    "drag": { "row": 3, "count": 4, "fps": 5 },
+    "sleep": { "row": 4, "count": 4, "fps": 1.5 }
+  }
+}

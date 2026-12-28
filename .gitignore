@@ -1,2 +1,5 @@
-temp/*/*
-resource.syso
+/target
+# saída antiga do build C++
+/build
+# pacotes gerados por scripts/package.ps1
+/dist

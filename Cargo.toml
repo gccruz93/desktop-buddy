@@ -1,0 +1,23 @@
+[workspace]
+members = ["crates/buddy-core"]
+default-members = [".", "crates/buddy-core"]
+
+[package]
+name = "desktop-buddy"
+version = "0.3.0"
+edition = "2024"
+description = "Buddies with you"
+license = "MIT"
+
+[dependencies]
+buddy-core = { path = "crates/buddy-core" }
+
+[profile.release]
+opt-level = "s"
+codegen-units = 1
+lto = true
+panic = "abort"
+strip = true
+
+[build-dependencies]
+embed-resource = "3.0.12"

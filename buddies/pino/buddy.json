@@ -1,0 +1,22 @@
+{
+  "name": "Pino",
+  "sheet": "sheet.png",
+  "anchor": "bottom",
+  "padding": 0,
+  "speed": 120,
+  "steps": { "min": 4, "max": 10 },
+  "scale": 3,
+  "sleep": { "chance": 0.03, "min": 8, "max": 15 },
+  "cursor": { "reaction": "look" },
+  "climb": { "chance": 0.2 },
+  "frames": {
+    "width": 32,
+    "height": 32,
+    "facing": "right",
+    "idle": { "row": 0, "count": 4, "fps": 4 },
+    "walk": { "row": 1, "count": 6, "fps": 12 },
+    "fall": { "row": 2, "count": 4, "fps": 12 },
+    "drag": { "row": 3, "count": 4, "fps": 8 },
+    "sleep": { "row": 4, "count": 4, "fps": 2 }
+  }
+}
