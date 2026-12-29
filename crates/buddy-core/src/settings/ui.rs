@@ -28,11 +28,12 @@ const FPS_STEP: f32 = 5.0;
 const FPS_FIRST: usize = 2;
 const FPS_LAST: usize = 13;
 const VOLUME_STEPS: usize = 20;
-/// Quantos mapas ficam à vista; o resto rola.
-const MAPS_SHOWN: usize = 7;
+/// Quantos mapas ficam à vista; o resto rola. Com um escolhido, a lista de quem
+/// chamar ainda cabe embaixo.
+const MAPS_SHOWN: usize = 4;
 /// Altura de cada buddy na lista.
 const TILE_HEIGHT: f32 = 98.0;
-/// Até quantos buddies aparecem de uma vez no início; com mais, a lista rola.
+/// Até quantos buddies aparecem de uma vez; com mais, a lista rola.
 const ALL_AT_ONCE: usize = 8;
 /// O menor que a lista de quem chamar fica.
 const LIST_HEIGHT: f32 = 120.0;
@@ -102,8 +103,6 @@ pub enum Tab {
     Home,
     Buddies,
     Collection,
-    Behavior,
-    System,
 }
 
 impl Tab {
@@ -113,11 +112,6 @@ impl Tab {
         if story {
             tabs.push((Tab::Collection, t!("Coleção", "Collection")));
         }
-        // Com uma aba a mais, o nome comprido não caberia.
-        tabs.extend([
-            (Tab::Behavior, if story { t!("Ações", "Actions") } else { t!("Comportamento", "Behavior") }),
-            (Tab::System, t!("Sistema", "System")),
-        ]);
         tabs
     }
 }
@@ -214,9 +208,11 @@ impl Panel {
             return drop_hint(ui, body, t!("Solte o .zip para instalar", "Drop the .zip to install"));
         }
         let mut child = ui.new_child(UiBuilder::new().id_salt("corpo").max_rect(body));
-        // Só rola em telas baixas demais para a janela inteira.
         egui::ScrollArea::vertical().id_salt(self.tab as usize).auto_shrink(false).show(&mut child, |ui| {
-            let frame = egui::Frame::new().inner_margin(MARGIN);
+            // A barra de rolagem com lugar próprio fica na margem, sem apertar as linhas.
+            let bar = body.width() - ui.available_width();
+            let right = (MARGIN - bar).max(0.0) as i8;
+            let frame = egui::Frame::new().inner_margin(egui::Margin { right, ..egui::Margin::same(MARGIN as i8) });
             frame.show(ui, |ui| match &view.message {
                 Some(message) => show_message(ui, message, requests),
                 None => self.body(ui, view, requests),
@@ -288,8 +284,6 @@ impl Panel {
             Tab::Home => self.home(ui, view, &mut config, requests),
             Tab::Buddies => self.buddies(ui, view, &mut config, requests),
             Tab::Collection => self.collection(ui, view, requests),
-            Tab::Behavior => behavior(ui, &mut config, self.hide, view),
-            Tab::System => system(ui, view, &mut config, requests),
         }
         if config != view.config {
             requests.push(Request::App(UserEvent::Configure(Box::new(config))));
@@ -297,8 +291,10 @@ impl Panel {
     }
 
     /// Quem se pode chamar: tudo de uma vez, se forem poucos; senão, uma lista
-    /// que rola, com uma busca, até o fim da janela.
-    fn summon(&mut self, ui: &mut Ui, view: &View, room: bool, requests: &mut Vec<Request>) {
+    /// que rola, com uma busca, até o fim da janela, menos `below`.
+    fn summon(&mut self, ui: &mut Ui, view: &View, below: f32, requests: &mut Vec<Request>) {
+        // Parados ou escondidos, não se veria o efeito de chamar alguém.
+        let room = !view.paused && !view.hidden && view.count < view.max_count;
         if self.kinds.is_empty() {
             card(ui, |ui| _ = row_rect(ui, &tf!("Nenhum {} encontrado", "No {} found", theme().words().one), ""));
             return;
@@ -335,7 +331,7 @@ impl Panel {
         };
         if many {
             let used = ui.next_widget_position().y - top;
-            let height = (body_height() - used).max(LIST_HEIGHT);
+            let height = (body_height() - used - below).max(LIST_HEIGHT);
             ui.allocate_ui(vec2(ui.available_width(), height), |ui| {
                 egui::ScrollArea::vertical().id_salt("chamar").auto_shrink(false).max_height(height).show(ui, |ui| {
                     ui.spacing_mut().item_spacing = Vec2::ZERO;
@@ -394,14 +390,13 @@ impl Panel {
     }
 
     fn home(&mut self, ui: &mut Ui, view: &View, config: &mut AppConfig, requests: &mut Vec<Request>) {
-        // Parados ou escondidos, não se veria o efeito de chamar alguém.
-        let playing = !view.paused && !view.hidden;
         let look = |on| if on { Look::Active } else { Look::Plain };
         let mut items = vec![
             (if view.paused { t!("Continuar", "Resume") } else { t!("Pausar", "Pause") }, look(view.paused), true),
             (if view.hidden { t!("Mostrar", "Show") } else { t!("Esconder", "Hide") }, look(view.hidden), true),
         ];
         if !self.hide.contains(&Feature::Ball) {
+            let playing = !view.paused && !view.hidden;
             items.push((t!("Jogar bolinha", "Throw the ball"), Look::Plain, playing && config.extras.ball));
         }
         let clicked = buttons(ui, &items);
@@ -414,18 +409,9 @@ impl Panel {
         }));
         ui.add_space(GAP);
 
-        card(ui, |ui| {
-            amount(ui, view, config);
-            // Com música são dois, em *Sistema*.
-            if !view.music {
-                toggle(ui, t!("Sons", "Sounds"), "", &mut config.extras.sounds);
-            }
-        });
+        system(ui, view, config, requests);
         ui.add_space(GAP);
-
-        heading(ui, theme().words().call);
-        let room = playing && view.count < view.max_count;
-        self.summon(ui, view, room, requests);
+        behavior(ui, config, self.hide, view);
     }
 
     fn buddies(&mut self, ui: &mut Ui, view: &View, config: &mut AppConfig, requests: &mut Vec<Request>) {
@@ -456,10 +442,18 @@ impl Panel {
             }
             ui.add_space(GAP);
         }
-        // O resto é o mapa que diz.
-        if view.map.is_some() {
+        card(ui, |ui| amount(ui, view, config));
+        ui.add_space(GAP);
+
+        heading(ui, theme().words().call);
+        // Com um mapa escolhido, é ele que diz o rodízio. Sem, o título do
+        // rodízio aparece embaixo da lista, para se ver que há mais.
+        let rotation = view.map.is_none();
+        self.summon(ui, view, if rotation { 2.0 * GAP } else { 0.0 }, requests);
+        if !rotation {
             return;
         }
+        ui.add_space(GAP);
 
         heading(ui, t!("Rodízio", "Rotation"));
         card(ui, |ui| {
@@ -650,7 +644,7 @@ fn behavior(ui: &mut Ui, config: &mut AppConfig, hide: &[Feature], view: &View) 
 
     heading(ui, "Extras");
     card(ui, |ui| {
-        // Os sons ficam no início, ou em *Sistema*.
+        // Os sons ficam junto do volume.
         let grab = &mut config.interactive;
         let Extras {
             balloons, ball, bedtime, rare, costumes, mood, friends, system, names, talk, attack: strike, ..
@@ -678,8 +672,7 @@ fn behavior(ui: &mut Ui, config: &mut AppConfig, hide: &[Feature], view: &View) 
         if view.attack {
             extras.push((t!("Clicar é atacar", "Click to attack"), strike, None));
         }
-        // Com mais de cinco linhas, só cabem mais juntas.
-        let height = if extras.len() > 10 { 28.0 } else { 33.0 };
+        let height = 33.0;
         let size = vec2(ui.available_width(), height * extras.len().div_ceil(2) as f32 + 12.0);
         let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
         for (i, (name, on, _)) in extras.into_iter().enumerate() {
@@ -696,17 +689,15 @@ fn behavior(ui: &mut Ui, config: &mut AppConfig, hide: &[Feature], view: &View) 
     });
 }
 
-/// Linha com um volume, de 0 a 1, e se há o quê, o botão que o liga.
-fn volume(ui: &mut Ui, title: &str, value: &mut f32, on: Option<&mut bool>) {
+/// Linha com um volume, de 0 a 1, e o botão que o liga.
+fn volume(ui: &mut Ui, title: &str, value: &mut f32, on: &mut bool) {
     row(ui, title, "", |ui| {
-        if let Some(on) = on {
-            let (rect, _) = ui.allocate_exact_size(switch_size(ui), Sense::hover());
-            let response = hot(ui, rect, "ligado", true);
-            if response.clicked() {
-                *on = !*on;
-            }
-            switch(ui, rect.right_center(), *on, &response);
+        let (rect, _) = ui.allocate_exact_size(switch_size(ui), Sense::hover());
+        let response = hot(ui, rect, "ligado", true);
+        if response.clicked() {
+            *on = !*on;
         }
+        switch(ui, rect.right_center(), *on, &response);
         let old = (*value * VOLUME_STEPS as f32).round() as usize;
         let mut position = old;
         slider(ui, "volume", &format!("{:.0}%", *value * 100.0), &mut position, 0..=VOLUME_STEPS);
@@ -720,13 +711,12 @@ fn system(ui: &mut Ui, view: &View, config: &mut AppConfig, requests: &mut Vec<R
     card(ui, |ui| {
         if view.music {
             let sounds = tf!("Sons dos {}", "Sounds from {}", theme().words().many.to_lowercase());
-            volume(ui, &sounds, &mut config.volume, Some(&mut config.extras.sounds));
-            volume(ui, t!("Som ambiente", "Background music"), &mut config.music.volume, Some(&mut config.music.on));
+            volume(ui, &sounds, &mut config.volume, &mut config.extras.sounds);
+            volume(ui, t!("Som ambiente", "Background music"), &mut config.music.volume, &mut config.music.on);
         } else {
-            volume(ui, t!("Volume dos sons", "Sound volume"), &mut config.volume, None);
+            volume(ui, t!("Sons", "Sounds"), &mut config.volume, &mut config.extras.sounds);
         }
-        // Com a linha a mais do som ambiente, falta altura para a explicação.
-        let detail = if view.music { "" } else { t!("Menos quadros, menos CPU", "Fewer frames, less CPU") };
+        let detail = t!("Menos quadros, menos CPU", "Fewer frames, less CPU");
         row(ui, t!("Quadros por segundo", "Frames per second"), detail, |ui| {
             let old = fps_position(config.max_fps);
             let mut position = old;
@@ -744,7 +734,7 @@ fn system(ui: &mut Ui, view: &View, config: &mut AppConfig, requests: &mut Vec<R
             requests.push(Request::App(UserEvent::ToggleAreas));
         }
     });
-    ui.add_space(if view.music { SMALL_GAP } else { GAP });
+    ui.add_space(GAP);
 
     card(ui, |ui| {
         // Cada idioma com o nome dele, para quem caiu no errado se achar.

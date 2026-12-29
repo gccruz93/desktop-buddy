@@ -147,10 +147,8 @@ Left-click the tray icon. The window opens near it; drag it by the top to move i
 
 | Tab | What's in it |
 |---|---|
-| *Home* | pause, hide, throw the ball, how many stay on screen (minimum and maximum; with a map, only the maximum), sounds, and calling a buddy (up to 20, or `max_buddies` if it's higher) |
-| *Buddies* | [create or edit a buddy](#create-and-edit-buddies), [install a `.zip`](#packages), how long each one stays and the wait until the next; with a [`maps.json`](#mapsjson-optional), the map |
-| *Behavior* | each behavior and each extra (see below), and grab and throw with the mouse |
-| *System* | volume (with map music, *Buddy sounds* and *Background music*, each with its own volume and mute), frames per second, full screen, monitor scale, clickable area, and language |
+| *Home* | pause, hide, throw the ball; volume (with map music, *Buddy sounds* and *Background music*, each with its own volume and mute), frames per second, full screen, monitor scale, clickable area, and language; further down, each behavior and each extra (see below), and grab and throw with the mouse |
+| *Buddies* | [create or edit a buddy](#create-and-edit-buddies), [install a `.zip`](#packages), with a [`maps.json`](#mapsjson-optional), the map; how many stay on screen (minimum and maximum; with a map, only the maximum), calling a buddy (up to 20, or `max_buddies` if it's higher), and, without a map, how long each one stays and the wait until the next |
 
 - **Pause** freezes the buddies where they are; you can't grab them, the lifetime doesn't count down, and the app barely uses any CPU. **Hide** removes everyone from the screen. In both cases you can't call anyone.
 - **Show clickable area** paints over each buddy the silhouette of its drawing (cyan) and its `hitbox`, if it has one (yellow; that's the one that counts for clicks).

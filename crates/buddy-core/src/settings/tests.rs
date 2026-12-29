@@ -115,6 +115,23 @@ impl Stage {
         requests
     }
 
+    /// Rola a aba até o fim.
+    fn scroll_down(&mut self, view: &View) {
+        let wheel = Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: egui::vec2(0.0, -5000.0),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Wheel,
+            modifiers: Modifiers::default(),
+        };
+        self.frame(view, vec![Event::PointerMoved(pos2(20.0, 300.0))]);
+        self.frame(view, vec![wheel]);
+        // A rolagem é suave: leva alguns quadros.
+        for _ in 0..120 {
+            self.frame(view, Vec::new());
+        }
+    }
+
     /// A configuração que sai de um clique em `pos`.
     fn change(&mut self, x: f32, y: f32) -> AppConfig {
         match self.click(&view(), x, y).pop() {
@@ -125,13 +142,15 @@ impl Stage {
 }
 
 #[test]
-fn every_tab_fits_without_scrolling() {
+fn the_home_scrolls_down_to_the_extras() {
     for language in [Language::Portuguese, Language::English] {
         lang::set(language);
-        for tab in [Tab::Home, Tab::Buddies, Tab::Behavior, Tab::System] {
-            let height = Stage::new(tab).height(&view());
-            assert!(height > 100.0 && height <= ui::body_height(), "{language:?}, {tab:?}: {height}");
-        }
+        let mut home = Stage::new(Tab::Home);
+        assert!(home.height(&view()) > ui::body_height());
+        home.scroll_down(&view());
+        let default = AppConfig::default();
+        // "Pegar e jogar", o primeiro dos extras.
+        assert_eq!(home.change(100.0, 375.0), AppConfig { interactive: false, ..default });
     }
 }
 
@@ -151,7 +170,7 @@ fn story(on: bool) -> View {
 #[test]
 fn only_the_caught_can_be_called_in_story_mode() {
     // Blob (desconhecido), Nina (vista) e Pino (capturado).
-    let call = |view: &View, x| match Stage::new(Tab::Home).click(view, x, 343.0).pop() {
+    let call = |view: &View, x| match Stage::new(Tab::Buddies).click(view, x, 347.0).pop() {
         Some(Request::App(UserEvent::Add(kind))) => Some(kind),
         _ => None,
     };
@@ -175,46 +194,46 @@ fn the_collection_opens_the_card_of_who_was_seen() {
 
 #[test]
 fn a_crowd_scrolls_and_can_be_searched() {
-    let mut stage = Stage::new(Tab::Home).crowd(66);
-    let all = View { story: Some(false), music: true, attack: true, talk: true, ..view() };
-    for tab in [Tab::Behavior, Tab::System, Tab::Collection, Tab::Home] {
-        stage.panel.tab = tab;
-        let height = stage.height(&all);
-        assert!(height <= ui::body_height(), "{tab:?}: {height}");
-    }
-    // A lista de quem chamar vai até o fim da janela.
-    assert!((stage.height(&all) - ui::body_height()).abs() < 1.0);
+    let all = View { story: Some(false), ..view() };
+    let height = Stage::new(Tab::Collection).crowd(66).height(&all);
+    assert!(height <= ui::body_height(), "{height}");
+    // Com um mapa, a lista de quem chamar vai até o fim da janela.
+    let maps = (10..30).map(|i| (format!("Mapa {i}"), 8)).collect();
+    let map = View { folder: false, maps, map: Some(0), ..all.clone() };
+    let height = Stage::new(Tab::Buddies).crowd(66).height(&map);
+    assert!((height - ui::body_height()).abs() < 1.0, "{height}");
+    let mut stage = Stage::new(Tab::Buddies).crowd(66);
     stage.panel.search = "mob 41".into();
-    assert!(matches!(stage.click(&all, 70.0, 335.0)[..], [Request::App(UserEvent::Add(41))]));
+    assert!(matches!(stage.click(&all, 70.0, 361.0)[..], [Request::App(UserEvent::Add(41))]));
 }
 
 #[test]
 fn clicks_become_requests() {
     let mut home = Stage::new(Tab::Home);
     assert!(matches!(home.click(&view(), 80.0, 117.0)[..], [Request::App(UserEvent::TogglePause)]));
-    assert!(matches!(home.click(&view(), 270.0, 343.0)[..], [Request::App(UserEvent::Add(2))]));
     assert!(matches!(home.click(&view(), 417.0, 20.0)[..], [Request::Close]));
     assert!(matches!(home.click(&view(), 200.0, 20.0)[..], [Request::Drag, ..]));
     // Pausado, não dá para chamar ninguém.
+    let mut buddies = Stage::new(Tab::Buddies);
+    assert!(matches!(buddies.click(&view(), 270.0, 323.0)[..], [Request::App(UserEvent::Add(2))]));
     let paused = View { paused: true, ..view() };
-    assert!(home.click(&paused, 270.0, 343.0).is_empty());
+    assert!(buddies.click(&paused, 270.0, 323.0).is_empty());
 }
 
 #[test]
 fn switches_and_steppers_change_one_thing() {
     let default = AppConfig::default();
-    let mut actions = Stage::new(Tab::Behavior);
-    assert_eq!(actions.change(100.0, 372.0), AppConfig { interactive: false, ..default });
-
-    let mut home = Stage::new(Tab::Home);
-    assert_eq!(home.change(303.0, 179.0), AppConfig { min_buddies: default.min_buddies + 1, ..default });
-    assert_eq!(home.change(395.0, 179.0), AppConfig { max_buddies: default.max_buddies + 1, ..default });
+    // Sem música, os sons têm uma linha só, com o liga e desliga.
+    let sounds = crate::config::Extras { sounds: true, ..default.extras };
+    assert_eq!(Stage::new(Tab::Home).change(395.0, 175.0), AppConfig { extras: sounds, ..default });
 
     let mut buddies = Stage::new(Tab::Buddies);
+    assert_eq!(buddies.change(303.0, 205.0), AppConfig { min_buddies: default.min_buddies + 1, ..default });
+    assert_eq!(buddies.change(395.0, 205.0), AppConfig { max_buddies: default.max_buddies + 1, ..default });
     // Sem rodízio, e de volta com o mesmo tempo.
-    assert_eq!(buddies.change(300.0, 231.0), AppConfig { lifetime: None, ..default });
+    assert_eq!(buddies.change(300.0, 441.0), AppConfig { lifetime: None, ..default });
     let still = View { config: AppConfig { lifetime: None, ..default }, ..view() };
-    match &buddies.click(&still, 300.0, 231.0)[..] {
+    match &buddies.click(&still, 300.0, 441.0)[..] {
         [Request::App(UserEvent::Configure(config))] => assert_eq!(**config, default),
         _ => panic!("não religou"),
     }
@@ -234,10 +253,9 @@ fn a_map_is_one_click_away_and_hides_what_it_decides() {
     assert!(stage.click(&all, 80.0, 142.0).is_empty()); // já está em Todos
     let geffen = View { map: Some(2), ..all };
     assert!(matches!(events(stage.click(&geffen, 80.0, 142.0))[..], [UserEvent::ChooseMap(None)]));
-    // No início, só sobra o máximo, que é o teto.
-    let mut home = Stage::new(Tab::Home);
-    assert!(home.click(&geffen, 303.0, 179.0).is_empty());
-    match &events(home.click(&geffen, 395.0, 179.0))[..] {
+    // De quantos na tela, só sobra o máximo, que é o teto.
+    assert!(stage.click(&geffen, 303.0, 283.0).is_empty());
+    match &events(stage.click(&geffen, 395.0, 283.0))[..] {
         [UserEvent::Configure(config)] => assert_eq!(config.max_buddies, view().config.max_buddies + 1),
         other => panic!("{other:?}"),
     }
@@ -248,13 +266,10 @@ fn many_maps_scroll_to_the_chosen_one() {
     let maps: Vec<_> = (10..30).map(|i| (format!("Mapa {i}"), 8)).collect();
     let all = View { folder: false, maps, ..view() };
     let mut stage = Stage::new(Tab::Buddies);
-    let height = stage.height(&all);
-    assert!(height <= ui::body_height(), "{height}");
-    // Com o último escolhido, a lista abre no fim: a primeira à vista é a 14ª.
+    // Com o último escolhido, a lista abre no fim: a primeira à vista é a 17ª.
     let last = View { map: Some(19), ..all };
-    let mut stage = Stage::new(Tab::Buddies);
     match &stage.click(&last, 80.0, 142.0)[..] {
-        [Request::App(event)] => assert!(matches!(event, UserEvent::ChooseMap(Some(13))), "{event:?}"),
+        [Request::App(event)] => assert!(matches!(event, UserEvent::ChooseMap(Some(16))), "{event:?}"),
         other => panic!("{} pedidos", other.len()),
     }
 }
@@ -263,18 +278,18 @@ fn many_maps_scroll_to_the_chosen_one() {
 fn the_music_is_apart_from_the_sounds() {
     let default = AppConfig::default();
     let with = View { music: true, ..view() };
-    let change = |tab, x, y| match Stage::new(tab).click(&with, x, y).pop() {
+    let change = |x, y| match Stage::new(Tab::Home).click(&with, x, y).pop() {
         Some(Request::App(UserEvent::Configure(config))) => *config,
         _ => panic!("nada mudou em {x}, {y}"),
     };
     let sounds = crate::config::Extras { sounds: true, ..default.extras };
-    assert_eq!(change(Tab::System, 395.0, 119.0), AppConfig { extras: sounds, ..default });
+    assert_eq!(change(395.0, 175.0), AppConfig { extras: sounds, ..default });
     let music = crate::config::MusicConfig { on: false, ..default.music };
-    assert_eq!(change(Tab::System, 395.0, 165.0), AppConfig { music, ..default });
+    assert_eq!(change(395.0, 221.0), AppConfig { music, ..default });
     // No fim da barra, o volume inteiro.
-    assert_eq!(change(Tab::System, 298.0, 119.0), AppConfig { volume: 1.0, ..default });
+    assert_eq!(change(298.0, 175.0), AppConfig { volume: 1.0, ..default });
     let music = crate::config::MusicConfig { volume: 1.0, ..default.music };
-    assert_eq!(change(Tab::System, 298.0, 165.0), AppConfig { music, ..default });
+    assert_eq!(change(298.0, 221.0), AppConfig { music, ..default });
 }
 
 #[test]
