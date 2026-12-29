@@ -7,9 +7,9 @@
             "request": "launch",
             "program": "${workspaceFolder}/target/debug/desktop-buddy.exe",
             "args": [],
-            "stopAtEntry": false,
+            "stopOnEntry": false,
             "cwd": "${workspaceFolder}",
-            "environment": [],
+            "env": {},
             "console": "integratedTerminal",
             "preLaunchTask": "Build Debug"
         }
