@@ -495,7 +495,7 @@ pub fn scroll_look(ui: &mut Ui) {
     visuals.extreme_bg_color = colors().button;
     let widgets = &mut visuals.widgets;
     for (state, fill) in [
-        (&mut widgets.inactive, colors().track),
+        (&mut widgets.inactive, colors().accent),
         (&mut widgets.hovered, colors().accent),
         (&mut widgets.active, colors().accent),
     ] {
