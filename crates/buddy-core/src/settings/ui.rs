@@ -408,6 +408,13 @@ impl Panel {
             })
         }));
         ui.add_space(GAP);
+        if view.talk {
+            let tell = (theme().words().tell, Look::Plain, !view.paused && !view.hidden);
+            if buttons(ui, &[tell]).is_some() {
+                requests.push(Request::App(UserEvent::Talk));
+            }
+            ui.add_space(GAP);
+        }
 
         system(ui, view, config, requests);
         ui.add_space(GAP);

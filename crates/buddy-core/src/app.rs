@@ -162,6 +162,8 @@ pub enum UserEvent {
     ToggleHidden,
     ToggleAreas,
     ThrowBall,
+    /// Alguém diz uma frase agora.
+    Talk,
     /// Mais um buddy do tipo com este índice.
     Add(usize),
     /// Só os do mapa com este índice, ou todos.
@@ -939,6 +941,14 @@ impl App {
     /// De vez em quando, um dos que estão à vista diz uma frase.
     fn chat(&mut self, dt: f32) {
         if !self.config.extras.talk || self.bench || !self.talker.tick(dt, &mut self.rng) {
+            return;
+        }
+        self.say_something();
+    }
+
+    /// Um dos que estão à vista e desocupados diz uma frase, se houver algum.
+    fn say_something(&mut self) {
+        if self.talker.is_empty() {
             return;
         }
         let overlays = &self.overlays;
@@ -1856,6 +1866,7 @@ impl ApplicationHandler<UserEvent> for App {
                 self.invalidate();
             }
             UserEvent::ThrowBall => self.throw_ball(),
+            UserEvent::Talk => self.say_something(),
             UserEvent::Add(kind) => self.add_buddy(kind),
             UserEvent::ChooseMap(map) => self.choose_map(map),
             UserEvent::ToggleStory => {

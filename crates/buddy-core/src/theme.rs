@@ -86,6 +86,8 @@ pub struct Texts {
     pub call: &'static str,
     /// O que liga e desliga as [`Sayings`](crate::Sayings).
     pub talk: &'static str,
+    /// O botão que faz alguém falar na hora.
+    pub tell: &'static str,
 }
 
 /// Uma imagem PNG que estica pelo meio: as bordas (esquerda, cima, direita e
@@ -160,8 +162,20 @@ impl Theme {
         // A Segoe UI sobra mais em cima: sem isto o texto fica abaixo do meio.
         font: Font { regular: "segoeui.ttf", bold: "seguisb.ttf", face: "Segoe UI", shift: -0.1 },
         speech: Speech { ink: [0x1d, 0x2b, 0x24], fill: [0xff, 0xff, 0xff, 0xf5], line: [0x5b, 0x6b, 0x62, 0xff] },
-        texts: Texts { one: "buddy", many: "Buddies", call: "Chamar um buddy", talk: "Puxar conversa" },
-        texts_en: Texts { one: "buddy", many: "Buddies", call: "Call a buddy", talk: "Small talk" },
+        texts: Texts {
+            one: "buddy",
+            many: "Buddies",
+            call: "Chamar um buddy",
+            talk: "Puxar conversa",
+            tell: "Puxar conversa agora",
+        },
+        texts_en: Texts {
+            one: "buddy",
+            many: "Buddies",
+            call: "Call a buddy",
+            talk: "Small talk",
+            tell: "Say something",
+        },
         skin: None,
         cursors: None,
     };
