@@ -29,6 +29,8 @@ pub struct Cursors {
     pub grab: &'static [u8],
     /// Enquanto ele é carregado.
     pub grab_down: &'static [u8],
+    /// Em cima de um buddy que o clique ataca.
+    pub sword: &'static [u8],
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,6 +40,7 @@ pub enum Kind {
     HandDown,
     Grab,
     GrabDown,
+    Sword,
 }
 
 impl Kind {
@@ -68,7 +71,7 @@ fn load(ani: &[u8]) -> Option<usize> {
 }
 
 /// Todos, na ordem de [`Kind`].
-fn load_all(cursors: &Cursors) -> Result<[usize; 5], String> {
+fn load_all(cursors: &Cursors) -> Result<[usize; 6], String> {
     let one = |name: &str, ani| {
         load(ani).ok_or_else(|| tf!("{name}: não é um cursor .ani válido", "{name}: not a valid .ani cursor"))
     };
@@ -78,6 +81,7 @@ fn load_all(cursors: &Cursors) -> Result<[usize; 5], String> {
         one("hand_down", cursors.hand_down)?,
         one("grab", cursors.grab)?,
         one("grab_down", cursors.grab_down)?,
+        one("sword", cursors.sword)?,
     ])
 }
 
@@ -87,7 +91,7 @@ pub fn check(cursors: &Cursors) -> Result<(), String> {
 
 /// O cursor do app, carregado uma vez e usado até o fim.
 fn handle(kind: Kind) -> Option<usize> {
-    static LOADED: OnceLock<Option<[usize; 5]>> = OnceLock::new();
+    static LOADED: OnceLock<Option<[usize; 6]>> = OnceLock::new();
     LOADED.get_or_init(|| load_all(theme().cursors.as_ref()?).ok()).map(|all| all[kind as usize])
 }
 

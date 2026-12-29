@@ -85,6 +85,7 @@ use crate::buddy::{Buddy, Rect, Rhythm};
 use crate::collection::{Collection, Progress};
 use crate::computer::Computer;
 use crate::config::{self, Act, Anchor, AppConfig, BuddyKind};
+use crate::cursors;
 use crate::debug;
 use crate::decor;
 use crate::dialogs::{self, Ask};
@@ -1197,6 +1198,14 @@ impl App {
         let visible = |c: [f32; 2]| !self.overlays.iter().any(|o| o.hidden && o.monitor.rect.contains(c[0], c[1]));
         let hovered = cursor.filter(|&c| clickable && visible(c)).and_then(|c| self.thing_at(c));
         let hovering = hovered.is_some();
+        // Com o clique atacando, a espada em cima de quem pode apanhar.
+        let strikes = self.config.extras.attack
+            && matches!(hovered, Some(Held::Buddy(id)) if self.buddy_mut(id).is_some_and(|b| b.can_be_struck()));
+        let pointer = match (dragging, strikes) {
+            (true, _) => cursors::Kind::GrabDown,
+            (false, true) => cursors::Kind::Sword,
+            (false, false) => cursors::Kind::Grab,
+        };
         self.hovered = hovered.and_then(|h| if let Held::Buddy(id) = h { Some(id) } else { None });
         // O cursor em cima acorda quem está dormindo.
         if let Some(Held::Buddy(id)) = hovered {
@@ -1212,7 +1221,7 @@ impl App {
         for o in &mut self.overlays {
             let over_this = cursor.is_some_and(|c| o.monitor.rect.contains(c[0], c[1]));
             // Antes: soltando fora de um buddy, a janela já não recebe o mouse.
-            o.set_holding(dragging);
+            o.set_cursor(pointer);
             o.set_hittest(clickable && (dragging || (hovering && over_this)));
         }
     }

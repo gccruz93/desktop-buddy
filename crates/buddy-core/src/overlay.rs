@@ -121,8 +121,8 @@ pub struct Overlay {
     pub hidden: bool,
     /// A janela está recebendo o mouse (em vez de deixá-lo atravessar).
     hittest: bool,
-    /// O cursor é o de quem está segurando algo.
-    holding: bool,
+    /// O cursor em cima dos buddies.
+    cursor: cursors::Kind,
 }
 
 impl Overlay {
@@ -139,7 +139,7 @@ impl Overlay {
             frames: 0,
             hidden: false,
             hittest: false,
-            holding: false,
+            cursor: cursors::Kind::Grab,
         }
     }
 
@@ -196,14 +196,13 @@ impl Overlay {
         }
     }
 
-    /// Troca o cursor ao pegar e ao soltar.
-    pub fn set_holding(&mut self, on: bool) {
-        if on == self.holding {
+    /// Troca o cursor em cima dos buddies (só chama o sistema se mudou).
+    pub fn set_cursor(&mut self, kind: cursors::Kind) {
+        if kind == self.cursor {
             return;
         }
-        self.holding = on;
+        self.cursor = kind;
         if let Some(hwnd) = hwnd(&self.window) {
-            let kind = if on { cursors::Kind::GrabDown } else { cursors::Kind::Grab };
             cursors::set(hwnd, Some(kind), self.hittest);
         }
     }
